@@ -11,6 +11,8 @@ This project compares the performance of fully-connected (dense) neural networks
 
 **Best result:** Regularized CNN + BatchNorm achieves **80.59% test accuracy** vs **56.57%** for the dense baseline — a 25 percentage point improvement.
 
+![Model Comparison](fig7_project_comparison.png)
+
 ---
 
 ## Dataset
@@ -46,6 +48,29 @@ This project compares the performance of fully-connected (dense) neural networks
 | Macro Precision | 80.99% |
 | Macro Recall | 80.59% |
 | Macro F1 | 80.69% |
+
+---
+
+## Training Curves
+
+### All Models — Validation & Training Accuracy
+![All models comparison](fig7_project_comparison.png)
+
+### Dense Baseline — Loss & Accuracy
+![Two-layer training](fig1_twolayer_training.png)
+
+### Optimizer Comparison (SGD vs Momentum vs Adam)
+![Optimizer comparison](fig5_optimizer_comparison.png)
+
+### Dropout Regularization Experiment
+![Dropout experiment](fig6_dropout_experiment.png)
+
+### SGD vs SGD+Momentum
+![SGD vs Momentum](fig4_sgd_vs_momentum.png)
+
+### Overfitting Tests (Implementation Verification)
+![Five-layer overfit](fig2_fivelayer_overfit_loss.png)
+![Three-layer overfit](fig3_threelayer_overfit_loss.png)
 
 ---
 
