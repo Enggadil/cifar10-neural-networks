@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: Georgia, serif; max-width: 860px; margin: 40px auto; padding: 0 30px; font-size: 15px; line-height: 1.7; color: #111; }
+  h1 { font-size: 26px; border-bottom: 2px solid #333; padding-bottom: 8px; }
+  h2 { font-size: 20px; margin-top: 36px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 17px; margin-top: 28px; }
+  p { margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th, td { border: 1px solid #aaa; padding: 8px 12px; text-align: left; }
+  th { background: #f0f0f0; font-weight: bold; }
+  tr:nth-child(even) { background: #fafafa; }
+  img { max-width: 100%; margin: 16px 0; display: block; }
+  .caption { font-style: italic; font-size: 13px; color: #444; margin-top: -10px; margin-bottom: 20px; }
+  code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; font-size: 13px; }
+  pre { background: #f4f4f4; padding: 12px; border-radius: 4px; font-size: 13px; overflow-x: auto; }
+  ul, ol { margin: 10px 0; padding-left: 28px; }
+  li { margin: 4px 0; }
+  hr { border: none; border-top: 1px solid #ddd; margin: 30px 0; }
+  .meta { color: #555; font-size: 14px; }
+  strong { font-weight: bold; }
+  @media print {
+    body { margin: 0; padding: 20px; }
+    h2 { page-break-after: avoid; }
+    img { max-width: 100%; page-break-inside: avoid; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Final Project: Neural Networks &mdash; Image Classification on CIFAR-10</h1>
+<p class="meta"><strong>Course:</strong> CSC Data Mining &amp; Machine Learning &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Due:</strong> May 25, 2026</p>
+
+<hr>
+
+<h2>1. Dataset Summary</h2>
+<p>The CIFAR-10 dataset consists of 60,000 color images divided into 10 mutually exclusive classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship, and truck. Each image is 32&times;32 pixels with three RGB color channels, yielding a raw input dimensionality of 3,072 values per sample (3 &times; 32 &times; 32).</p>
+<p>The dataset is balanced: each of the 10 classes contains exactly 6,000 images. The standard split provides 50,000 training images and 10,000 test images. Because the classes are equally represented, accuracy is a reliable primary metric and class-level imbalance is not a concern.</p>
+<p>CIFAR-10 is a widely used benchmark for image classification. Its relatively small spatial resolution (32&times;32) makes it tractable for experimentation, while the diversity of object categories and the presence of intra-class variation (different breeds of dog, different orientations of vehicles) make it a non-trivial task. A random baseline achieves 10% accuracy; human-level performance is approximately 94%.</p>
+
+<hr>
+
+<h2>2. Preprocessing</h2>
+<p><strong>Mean subtraction (zero-centering).</strong> The per-channel mean was computed across all 50,000 training images and subtracted from both the training and test sets. This centers the input distribution around zero, which improves gradient flow in early training and is standard practice for image networks. The mean was computed only from training data to prevent test-set information leakage.</p>
+<p><strong>Validation split.</strong> 20% of the training set (10,000 images) was reserved as a validation set, leaving 40,000 images for training. The split was performed by taking the last 10,000 examples from the training set rather than random sampling, ensuring reproducibility. The test set (10,000 images) was held out and used only for the final evaluation of the best-performing model.</p>
+<p><strong>Pixel scaling.</strong> Raw pixel values in [0, 255] were scaled to [0, 1] by dividing by 255 prior to mean subtraction.</p>
+<p><strong>Data format.</strong> For dense networks, each image was flattened to a 1D vector of length 3,072. For convolutional networks, images were kept in their native (3, 32, 32) tensor format, which preserves the spatial structure that convolutions exploit. Because the dense-network forward pass also accepts unflattened input and reshapes internally, both model families were trained from the same data dictionary.</p>
+<p>No data augmentation (random crops, flips, color jitter) was applied, keeping the comparison between model families clean and ensuring that any performance difference reflects architecture rather than training-time augmentation choices.</p>
+
+<hr>
+
+<h2>3. Model Descriptions</h2>
+<p>Four models were trained and compared: one dense (fully-connected) network and three convolutional networks of increasing capacity.</p>
+
+<h3>Model 1 &mdash; Dense Baseline (FullyConnectedNet, 512-256)</h3>
+<p><strong>Architecture:</strong> Input (3,072) &rarr; Linear &rarr; ReLU &rarr; Dropout(0.25) &rarr; Linear &rarr; ReLU &rarr; Dropout(0.25) &rarr; Linear (10 classes). Hidden layer sizes: 512 and 256 units.</p>
+<p><strong>Layer choice rationale.</strong> Fully-connected layers treat each pixel as an independent feature, ignoring spatial relationships. This serves as the baseline showing what is achievable without any inductive bias for images. Two hidden layers provide enough capacity to learn non-linear decision boundaries while remaining fast to train. Dropout (p = 0.25) was added after each ReLU to regularize the larger weight matrices and reduce overfitting.</p>
+<ul>
+  <li>Optimizer: Adam (&beta;<sub>1</sub> = 0.9, &beta;<sub>2</sub> = 0.999, &epsilon; = 1e-8)</li>
+  <li>Initial learning rate: 1e-3, decayed by factor 0.95 per epoch</li>
+  <li>Batch size: 200 &nbsp;|&nbsp; Epochs: 20 &nbsp;|&nbsp; Weight init scale: 1e-2</li>
+  <li>L2 regularization: &lambda; = 1e-4 &nbsp;|&nbsp; Dropout: 0.25</li>
+</ul>
+
+<h3>Model 2 &mdash; Small CNN (ConvNet, 32-64 filters)</h3>
+<p><strong>Architecture:</strong><br>
+Conv(3&rarr;32, 3&times;3, pad=1) &rarr; ReLU &rarr; MaxPool(2&times;2)<br>
+&rarr; Conv(32&rarr;64, 3&times;3, pad=1) &rarr; ReLU &rarr; MaxPool(2&times;2)<br>
+&rarr; Flatten &rarr; Linear(4096&rarr;512) &rarr; ReLU &rarr; Linear(512&rarr;10)</p>
+<p><strong>Layer choice rationale.</strong> Convolutional layers apply learned filters to local patches, sharing weights across spatial positions. The 3&times;3 kernel captures local context with few parameters. MaxPooling halves the spatial dimension at each stage, compressing feature maps from 32&times;32 &rarr; 16&times;16 &rarr; 8&times;8 while increasing channels, so high-level features occupy fewer spatial locations. 32 and 64 filters give a small, fast model appropriate for a first comparison.</p>
+<ul>
+  <li>Optimizer: Adam &nbsp;|&nbsp; LR: 1e-3, decay 0.95/epoch &nbsp;|&nbsp; Batch: 200 &nbsp;|&nbsp; Epochs: 20</li>
+  <li>No batch normalization, no dropout</li>
+</ul>
+
+<h3>Model 3 &mdash; Medium CNN (ConvNet, 32-64-128 filters)</h3>
+<p><strong>Architecture:</strong><br>
+Conv(3&rarr;32) &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Conv(32&rarr;64) &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Conv(64&rarr;128) &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Flatten &rarr; Linear(2048&rarr;512) &rarr; ReLU &rarr; Linear(512&rarr;256) &rarr; ReLU &rarr; Linear(256&rarr;10)</p>
+<p><strong>Layer choice rationale.</strong> Adding a third convolutional block gives the network a deeper feature hierarchy. Early layers learn low-level features (edges, textures); intermediate layers learn part-level features; later layers learn object-level combinations. Doubling filter counts (32&rarr;64&rarr;128) follows the common practice of increasing channel depth as spatial resolution decreases. After three pooling operations, the spatial map is 4&times;4, and 128 &times; 4 &times; 4 = 2,048 features feed the head.</p>
+<ul>
+  <li>Same optimizer, LR schedule, batch size, and epochs as Model 2</li>
+  <li>No batch normalization, no dropout</li>
+</ul>
+
+<h3>Model 4 &mdash; Regularized CNN with BatchNorm (ConvNet, 64-128-256 + BN + Dropout)</h3>
+<p><strong>Architecture:</strong><br>
+Conv(3&rarr;64) &rarr; BatchNorm &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Conv(64&rarr;128) &rarr; BatchNorm &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Conv(128&rarr;256) &rarr; BatchNorm &rarr; ReLU &rarr; MaxPool<br>
+&rarr; Flatten &rarr; Linear(4096&rarr;512) &rarr; ReLU &rarr; Dropout(0.5) &rarr; Linear(512&rarr;256) &rarr; ReLU &rarr; Dropout(0.5) &rarr; Linear(256&rarr;10)</p>
+<p><strong>Layer choice rationale.</strong> Filter counts are doubled (64, 128, 256) to increase representational capacity. Batch Normalization is inserted after each conv layer: it normalizes mini-batch activations to zero mean and unit variance, stabilizes training, and acts as a mild regularizer. Dropout (p = 0.5) after each FC-ReLU prevents co-adaptation of neurons and reduces overfitting, which is particularly important in larger models.</p>
+<ul>
+  <li>Same optimizer and LR schedule as Models 2 and 3</li>
+  <li>Dropout: 0.5 (FC layers only) &nbsp;|&nbsp; BatchNorm in every conv block &nbsp;|&nbsp; Epochs: 20</li>
+</ul>
+
+<hr>
+
+<h2>4. Results</h2>
+
+<h3>4.1 Implementation Verification</h3>
+<p><strong>Two-layer network sanity check.</strong> A two-layer fully-connected network (hidden size 100) was trained for 10 epochs using Adam. It reached <strong>50.62% validation accuracy</strong>, confirming that the implementation, optimizer, and data pipeline are correct. The loss decreased smoothly from 2.36 to ~1.30 and validation accuracy crossed 50% at epoch 8 (Figure 1).</p>
+
+<p><strong>Figure 1 &mdash; Two-layer dense network: training loss and accuracy curves</strong></p>
+<img src="fig1_twolayer_training.png" alt="Two-layer training curves">
+
+<p><strong>Multi-layer overfitting tests.</strong> Three-layer and five-layer networks were trained on 50 examples to verify gradient flow. Figures 2 and 3 show the consistent loss decrease, confirming forward and backward passes are implemented correctly.</p>
+
+<p><strong>Figure 2 &mdash; Five-layer network: training loss on 50 examples</strong></p>
+<img src="fig2_fivelayer_overfit_loss.png" alt="Five-layer overfitting">
+
+<p><strong>Figure 3 &mdash; Three-layer network: training loss on 50 examples</strong></p>
+<img src="fig3_threelayer_overfit_loss.png" alt="Three-layer overfitting">
+
+<p><strong>Optimizer comparison.</strong> Figure 4 shows SGD vs SGD+Momentum on 50 examples. SGD+Momentum reaches ~98% training accuracy vs ~88% for SGD, motivating the use of Adam for project models.</p>
+
+<p><strong>Figure 4 &mdash; SGD vs SGD+Momentum: training loss, training accuracy, validation accuracy</strong></p>
+<img src="fig4_sgd_vs_momentum.png" alt="SGD vs Momentum">
+
+<p><strong>Three-optimizer comparison.</strong> Figure 5 adds Adam. Adam converges fastest on training data (~88% by epoch 3), confirming it is the best optimizer for the project models.</p>
+
+<p><strong>Figure 5 &mdash; SGD vs SGD+Momentum vs Adam</strong></p>
+<img src="fig5_optimizer_comparison.png" alt="Three optimizer comparison">
+
+<p><strong>Dropout regularization experiment.</strong> Figure 6 shows 100-epoch results on 20,000 examples. Width=512 with Dropout=0.5 consistently outperforms both no-dropout variants (~49.7% vs ~47%), directly motivating dropout in the project models.</p>
+
+<p><strong>Figure 6 &mdash; Dropout experiment: training accuracy (top) and validation accuracy (bottom) over 100 epochs</strong></p>
+<img src="fig6_dropout_experiment.png" alt="Dropout experiment">
+
+<h3>4.2 Validation Accuracy During Training &mdash; Project Models</h3>
+<p>All four project models were trained for 20 epochs. Figure 7 shows validation and training accuracy curves side by side.</p>
+
+<p><strong>Figure 7 &mdash; All four project models: validation accuracy (left) and training accuracy (right) over 20 epochs</strong></p>
+<img src="fig7_project_comparison.png" alt="Project model comparison">
+
+<ul>
+  <li>The dense baseline plateaued at ~57% validation accuracy with a large train/val gap (~78% vs ~57%), indicating overfitting.</li>
+  <li>All three CNN models improved steadily and reached substantially higher validation accuracy, confirming the benefit of convolutional inductive bias.</li>
+  <li>The Regularized CNN + BN separated clearly from the others after epoch 5 and continued improving, showing that BatchNorm and Dropout successfully controlled overfitting.</li>
+</ul>
+
+<h3>4.3 Best Validation Accuracy per Model</h3>
+<table>
+  <tr><th>Model</th><th>Architecture</th><th>Val Accuracy</th></tr>
+  <tr><td>Dense Baseline</td><td>FC 512-256, Dropout 0.25</td><td>56.57%</td></tr>
+  <tr><td>Small CNN</td><td>Conv 32-64, FC 512</td><td>72.68%</td></tr>
+  <tr><td>Medium CNN</td><td>Conv 32-64-128, FC 512-256</td><td>75.23%</td></tr>
+  <tr><td><strong>Reg. CNN + BN</strong></td><td><strong>Conv 64-128-256 + BN, FC 512-256, Dropout 0.5</strong></td><td><strong>81.79%</strong></td></tr>
+</table>
+
+<h3>4.4 Final Test Evaluation (Best Model)</h3>
+<p>The Regularized CNN + BN achieved the highest validation accuracy (81.79%) and was selected for the single final evaluation on the held-out test set.</p>
+<p><strong>Best model:</strong> Regularized CNN + BN &nbsp;|&nbsp; <strong>Best validation accuracy:</strong> 81.79%</p>
+<table>
+  <tr><th>Metric</th><th>Value</th></tr>
+  <tr><td>Test Accuracy</td><td>80.59%</td></tr>
+  <tr><td>Macro Precision</td><td>80.99%</td></tr>
+  <tr><td>Macro Recall</td><td>80.59%</td></tr>
+  <tr><td>Macro F1</td><td>80.69%</td></tr>
+</table>
+<p>The test accuracy (80.59%) is within 1.2 percentage points of the validation accuracy (81.79%), confirming that the model generalizes well and that validation-based model selection did not overfit the held-out set.</p>
+
+<hr>
+
+<h2>5. Discussion</h2>
+
+<h3>Dense vs. CNN</h3>
+<p>A dense network flattens the 32&times;32&times;3 image into a vector of 3,072 values and learns a weight matrix of size 3,072 &times; 512, treating every pixel-channel combination as an independent feature. It has no built-in way of knowing that adjacent pixels are related and must learn spatial relationships entirely from data.</p>
+<p>A convolutional network applies a small filter (3&times;3 = 9 weights per channel) across every position in the image. Because the same filter is reused at all spatial locations (weight sharing), it detects a particular edge or texture anywhere in the image. This translational equivariance is a strong inductive bias that matches the structure of natural images and dramatically reduces free parameters.</p>
+<p>The results confirm this decisively: the best CNN outperformed the dense baseline by <strong>25.22 percentage points</strong> (81.79% vs 56.57%), demonstrating that architectural inductive bias &mdash; not raw parameter count &mdash; is the dominant factor for image recognition.</p>
+
+<h3>Comparison Among CNN Variants</h3>
+<p>Moving from the Small CNN (72.68%) to the Medium CNN (75.23%) added a third convolutional block and a deeper FC head, yielding a +2.55 percentage point improvement. The third block compresses the spatial map to 4&times;4 and learns more abstract, object-level representations.</p>
+<p>The Regularized CNN (81.79%) achieved the best result by combining wider filters (64-128-256) with BatchNorm and Dropout. The +6.56 point gain over the Medium CNN shows that regularization was the critical factor. The training curves (Figure 7) confirm this: the Regularized CNN shows a smaller train/val gap than the unregularized CNNs. The final test metrics (Accuracy 80.59%, F1 80.69%) are tightly clustered, indicating balanced per-class performance across all 10 CIFAR-10 categories.</p>
+
+<h3>Hyperparameter Choices</h3>
+<p>Adam was chosen over SGD because it adapts the learning rate per parameter using first- and second-moment estimates, converging faster and being less sensitive to the initial learning rate. The decay schedule (&times;0.95/epoch) ensures smaller steps as training progresses. Batch size 200 balances gradient noise against training speed and is standard for CIFAR-scale experiments.</p>
+
+<h3>Limitations and Potential Improvements</h3>
+<p>Models were trained for only 20 epochs without data augmentation. Common augmentations for CIFAR-10 (random horizontal flips, random crops with padding) typically improve accuracy by 2&ndash;5 percentage points at no additional model cost. Learning rate warmup, cosine annealing, or transfer learning from a pre-trained backbone would further improve performance but were outside the scope of this project.</p>
+
+<hr>
+
+<h2>6. References</h2>
+<ol>
+  <li>Krizhevsky, A. (2009). <em>Learning Multiple Layers of Features from Tiny Images</em>. Technical Report, University of Toronto.</li>
+  <li>LeCun, Y., Bengio, Y., &amp; Hinton, G. (2015). Deep learning. <em>Nature</em>, 521, 436&ndash;444.</li>
+  <li>Ioffe, S., &amp; Szegedy, C. (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. <em>ICML</em>.</li>
+  <li>Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., &amp; Salakhutdinov, R. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. <em>JMLR</em>, 15, 1929&ndash;1958.</li>
+  <li>G&eacute;ron, A. (2022). <em>Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow</em> (3rd ed.). O'Reilly.</li>
+</ol>
+
+</body>
+</html>
