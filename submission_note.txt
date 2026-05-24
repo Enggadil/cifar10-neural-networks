@@ -1,0 +1,65 @@
+Final Project Submission — CSC Data Mining & Machine Learning
+Due: May 25, 2026
+Student: Adil Hussain
+
+--------------------------------------------------------------
+TASK SELECTED
+--------------------------------------------------------------
+Image Recognition — CIFAR-10 (10-class image classification)
+Comparison of densely-connected neural networks vs. convolutional
+neural networks as specified in the Image Recognition task.
+
+--------------------------------------------------------------
+FILES INCLUDED
+--------------------------------------------------------------
+1. fully_connected_networks.py
+   Core implementation file containing:
+   - Linear, ReLU, Linear_ReLU layer classes (forward + backward)
+   - TwoLayerNet and FullyConnectedNet (dense models)
+   - SGD, SGD+Momentum, RMSProp, Adam optimizers
+   - Dropout layer (forward + backward)
+   - ConvNet class (configurable CNN using PyTorch nn.Module)
+   - train_convnet(), compute_classification_metrics() helpers
+
+2. a5_utils.py
+   Utility functions: data loading, preprocessing, Solver class,
+   gradient checking, visualization helpers.
+
+3. Project - Fully-connected Networks.ipynb
+   Main Jupyter notebook. Parts 1-4 implement and verify all
+   components. Part 5 contains the full project comparison
+   (Dense vs. 3 CNN variants) with training curves and final
+   test evaluation.
+
+4. project_writeup.pdf  (or project_writeup.html)
+   Written report covering dataset summary, preprocessing,
+   model descriptions with layer rationale and hyperparameters,
+   all results, and discussion.
+
+--------------------------------------------------------------
+MODELS COMPARED (Part 5 of notebook)
+--------------------------------------------------------------
+Model 1 — Dense Baseline     (FC 512-256, Dropout 0.25)
+Model 2 — Small CNN          (Conv 32-64, FC 512)
+Model 3 — Medium CNN         (Conv 32-64-128, FC 512-256)
+Model 4 — Reg. CNN + BN      (Conv 64-128-256, BN, Dropout 0.5)
+
+--------------------------------------------------------------
+RESULTS SUMMARY
+--------------------------------------------------------------
+Dense Baseline  : Val 56.57%
+Small CNN       : Val 72.68%
+Medium CNN      : Val 75.23%
+Reg. CNN + BN   : Val 81.79%  <-- Best model
+
+Final Test (Reg. CNN + BN):
+  Accuracy  : 80.59%
+  Precision : 80.99%
+  Recall    : 80.59%
+  F1        : 80.69%
+
+--------------------------------------------------------------
+GITHUB REPOSITORY
+--------------------------------------------------------------
+https://github.com/Enggadil/cifar10-neural-networks
+--------------------------------------------------------------
