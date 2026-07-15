@@ -30,6 +30,26 @@ This project compares the performance of fully-connected (dense) neural networks
 ---
 
 ## Models
+This table compares the performance of four different deep learning models on the same image classification task. The main goal is to see how changes in the network architecture affect the validation accuracy, which measures how well the model performs on unseen data.
+
+Model	Architecture	Validation Accuracy	Explanation
+Dense Baseline	Fully Connected (FC) layers: 512 → 256, Dropout 0.25	56.57%	This model contains only fully connected layers and does not use convolutional layers. Since it cannot effectively capture spatial features from images, it achieves the lowest accuracy.
+Small CNN	Convolutional layers: 32 → 64 filters, FC 512	72.68%	Introducing convolutional layers allows the model to learn image features such as edges, textures, and shapes. This results in a significant improvement of over 16 percentage points compared to the baseline.
+Medium CNN	Convolutional layers: 32 → 64 → 128 filters, FC 512 → 256	75.23%	Adding an extra convolutional layer increases the model's capacity to learn more complex and abstract features. This provides a moderate improvement of about 2.5 percentage points over the Small CNN.
+Regularized CNN + Batch Normalization	Convolutional layers: 64 → 128 → 256 filters, Batch Normalization, Dropout 0.5	81.79%	This is the best-performing model. Increasing the number of filters improves feature extraction, while Batch Normalization stabilizes and speeds up training. Dropout (0.5) reduces overfitting, allowing the model to generalize better to new data.
+Key observations
+Dense Baseline (56.57%) performs the worst because fully connected networks are not well suited for image data.
+Small CNN (72.68%) demonstrates the effectiveness of convolutional layers for extracting visual features.
+Medium CNN (75.23%) shows that deeper networks can learn richer representations, leading to better performance.
+Regularized CNN + Batch Normalization (81.79%) achieves the highest accuracy because it combines:
+More convolutional filters for richer feature extraction.
+Batch Normalization, which stabilizes learning and allows faster convergence.
+Dropout (0.5), which helps prevent overfitting by randomly disabling neurons during training.
+Overall conclusion
+
+The results show a clear trend: as the CNN architecture becomes deeper and incorporates regularization techniques, the validation accuracy consistently improves. The best model (Regularized CNN + Batch Normalization) achieves 81.79% validation accuracy, which is approximately 25 percentage points higher than the Dense Baseline, demonstrating the importance of convolutional layers, batch normalization, and dropout in building accurate image classification models.
+
+
 
 | # | Model | Architecture | Val Accuracy |
 |---|---|---|---|
